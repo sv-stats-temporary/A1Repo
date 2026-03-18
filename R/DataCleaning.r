@@ -19,4 +19,16 @@ view(FIFTR)
 
 # Cleaning
 
+skimr::skim(FIFTR)
+FIFTR = as_tibble(FIFTR) |> 
+  filter(!is.na(ID)) # removed a few empty rows 
 
+  # correcting column types
+
+  FIFTR$age=as.numeric(FIFTR$age)
+  
+  # dealing with factors
+  FIFTR$sex = ifelse(str_detect(FIFTR$sex,"em"),"Female","Male")|>
+    as.factor()
+  
+  
