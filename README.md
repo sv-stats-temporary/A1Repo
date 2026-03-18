@@ -1,11 +1,11 @@
+# Readme!
 
+Statistical consulting for Karl Berator
 
-temporary readme
-Used .Rprofile
+## Order of operations
 
-library(pacman)
-p_load(tidyverse,tidymodels,fs,here,ggplot2,txtplot,plotcli,loo,skimr,quarto,plotly,patchwork,RSQLite,gt,leaflet,viridis,viridisLite,BiocManager,dplyr)
-p_load(rstan)
-options(mc.cores = parallel::detectCores())
-rstan_options(auto_write = TRUE)
-
+1.  received data 10-3-26
+2.  Started data cleaning
+    1.  did regular stuff, ensuring correct data types etc.
+    2.  confirmed that there were no smokers in the dataset hence removed column
+    3.  confirmed that the -99 ages were missing values (convert to NA (is imputation appropriate here?))

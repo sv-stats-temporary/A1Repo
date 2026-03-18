@@ -23,6 +23,9 @@ skimr::skim(FIFTR)
 FIFTR = as_tibble(FIFTR) |> 
   filter(!is.na(ID)) # removed a few empty rows 
 
+FIFTR = FIFTR |>
+  select(!smoker) # apparently this is supposed to only have one level
+
   # correcting column types 
 
   FIFTR$age=as.numeric(FIFTR$age)
