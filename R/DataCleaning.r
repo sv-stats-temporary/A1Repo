@@ -23,7 +23,7 @@ skimr::skim(FIFTR)
 FIFTR = as_tibble(FIFTR) |> 
   filter(!is.na(ID)) # removed a few empty rows 
 
-  # correcting column types
+  # correcting column types 
 
   FIFTR$age=as.numeric(FIFTR$age)
   
