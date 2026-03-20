@@ -1,0 +1,21 @@
+---
+title: "Summary Slides"
+format: pptx
+---
+```{r}
+#| label: load-packages-and-data
+#| include: false
+
+library(pacman)
+p_load(tidyverse, viridis, viridisLite, ggplot2, patchwork, rstan)
+options(mc.cores = parallel::detectCores())
+rstan_options(auto_write = TRUE)
+
+
+```
+
+# 
+
+```{R,echo=F}
+
+```

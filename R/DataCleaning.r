@@ -46,4 +46,10 @@ FIFTR$treatment = str_to_upper(FIFTR$treatment) |> # assuming lowercase is wrong
 
 FIFTR$PR = as.factor(FIFTR$PR) # Dealing with PR
 
-  
+
+  # remove 1 level factor
+  FIFTR = FIFTR |>
+    select(!rs123456)
+d = FIFTR # clean data
+write.csv(d,file="data/FIFTR-Clean.csv")
+
