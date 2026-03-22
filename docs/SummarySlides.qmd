@@ -1,6 +1,8 @@
 ---
-title: "Summary Slides"
+title: "Initial Data Analysis"
 format: pptx
+execute:
+  echo: false
 ---
 ```{r}
 #| label: load-packages-and-data
@@ -10,12 +12,59 @@ library(pacman)
 p_load(tidyverse, viridis, viridisLite, ggplot2, patchwork, rstan)
 options(mc.cores = parallel::detectCores())
 rstan_options(auto_write = TRUE)
-
-
-```
-
-# 
-
-```{R,echo=F}
+d = read.csv(file = "../data/FIFTR-Clean.csv") # this may only work on linux; be careful
 
 ```
+
+## Activating Factor
+Activating factor differs wildly by treatment type, and increases with age.  
+Treatment A consistently shows a lower activating factor, while B and C are somewhat similar.  
+
+```{R}
+#| label: Slide-AF
+
+p1=ggplot(d,aes(sex,AF,fill=treatment))+
+  geom_boxplot()+
+  scale_fill_viridis_d(begin = 0.2,end = 0.8)+
+  labs(x="Sex",fill="Treatment")
+p2=ggplot(d,mapping = aes(age,AF,color=treatment))+
+  geom_point()+
+  scale_color_viridis_d(begin = 0.2,end = 0.8)+
+  labs(x="Age",color="Treatment")
+p1|p2
+```
+
+
+## Positive Response
+The probability of a positive response differs less significantly by treatment type and more substantially by sex.  
+Probability of positive response seems to increase with age.  
+
+```{R}
+#| label: Slide-PR
+p3=ggplot(d,mapping = aes(x=sex,alpha=PR,fill=treatment))+
+  geom_bar(position = "fill")+
+  guides(alpha=F)+
+  facet_wrap(~treatment)+
+  scale_fill_viridis_d(begin = 0.2,end = 0.8)+
+  scale_y_continuous(labels = scales::percent)+
+  labs(x="Sex",y="Proportion Positive",fill="Treatment",alpha=NA)
+p4=ggplot(d,mapping = aes(age,PR,color=treatment))+
+  geom_jitter(width = 0.1,height = 0.1)+
+  scale_color_viridis_d(begin = 0.2,end = 0.8)+
+  labs(x="Age",y="Positive Response",color="Treatment")
+p3|p4
+```
+
+## Summary
+
+```{R}
+#| label: Slide-Summary
+p_load(gt)
+d|>
+  group_by(treatment,sex)|>
+  reframe("Mean AF"=mean(AF),"Prop. Positive" = fct_count(PR,prop = T)$p[2])|>
+  gt() |>
+  cols_label(treatment="Treatment",sex="Sex")
+```
+
+

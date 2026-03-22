@@ -23,7 +23,10 @@ ggplot(d,aes(treatment,AF,fill=treatment))+
 
 ggplot(d,aes(treatment,PR,color=treatment))+
   geom_count()+
-  scale_color_viridis_d(begin = 0.2,end = 0.8)
+  scale_color_viridis_d(begin = 0.2,end = 0.8)+
+  scale_size_area()
+
+  
 
 
 plot(d$age,d$AF) 
@@ -33,8 +36,10 @@ ggplot(d,mapping = aes(age,AF,color=treatment))+
   scale_color_viridis_d(begin = 0.2,end = 0.8)
 
 plot(d$age,d$PR) 
+
 ggplot(d,mapping = aes(age,PR,color=treatment))+
   geom_point()+
+  facet_grid(~treatment)+
   scale_color_viridis_d(begin = 0.2,end = 0.8)
   # hard to see here, above countplot is nicer
 
@@ -76,5 +81,30 @@ table1(~AF+PR| treatment*d[[4]] ,data = d)
 ggplot(d,aes(PR,AF,fill=treatment))+
   geom_boxplot()
 
+d|>
+  group_by(treatment,sex)|>
+  reframe("Mean AF"=mean(AF),"Prop. Positive" = fct_count(PR,prop = T)$p[2])|>
+  gt() |>
+  cols_label(treatment="Treatment",sex="Sex")
 
 
+
+
+ggplot(d,mapping = aes(age,PR,color=treatment))+
+  geom_jitter(width = 0.1,height = 0.1)+
+  scale_color_viridis_d(begin = 0.2,end = 0.8)+
+  labs(x="Age",y="Positive Response",color="Treatment")
+# hard to see here, above countplot is nicer
+
+ggplot(d,aes(treatment,PR,color=treatment))+
+  geom_count()+
+  scale_color_viridis_d(begin = 0.2,end = 0.8)+
+  scale_size_area()
+
+ggplot(d,mapping = aes(x=sex,alpha=PR,fill=treatment))+
+  geom_bar(position = "fill")+
+  guides(alpha=F)+
+  facet_wrap(~treatment)+
+  scale_fill_viridis_d(begin = 0.2,end = 0.8)+
+  scale_y_continuous(labels = scales::percent)+
+  labs(x="Sex",y="Proportion Positive",fill="Treatment",alpha=NA)
