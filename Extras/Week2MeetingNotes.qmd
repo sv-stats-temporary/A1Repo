@@ -1,6 +1,29 @@
 ---
 title: "Week 2 Meeting Notes"
 format: pdf
+title-block-style: manuscript
+author: "Sarel Venter"
+date: "6/3/2026"
 ---
+# Meeting
+Met with Josh on 6/3/2026 regarding a study on the welfare of dogs with elderly owners.
 
-# hi
+# Data
+Data is Collected from both surveys and interviews    
+
+* Survey data is mostly categorical
+  + Some numeric information
+  + Categorical variables have multiple levels (agree, strongly agree, etc), but can generally be reduced to a binary
+  + This includes several categorical response variables
+* Interview data has been pre-processed by researcher
+  + Resulting data is split into several domains
+  + Each domain contains a variety of categorical predictors
+  + As before these predictors can be distilled into two levels
+* Several response variables present
+  + Each is categorical and can be reduced to two factors
+  
+# Research Questions and Deliverables
+This is primarily a classification problem, with covariate importance being of particular interest. The researcher wants a tool to aid in predicting where interventions might be needed.
+
+  
+  

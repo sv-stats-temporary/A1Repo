@@ -1,0 +1,206 @@
+---
+title: "Pixar Film Profits"
+format: pdf
+author: "Sarel Venter"
+---
+
+```{r include=F}
+# LIBS
+pacman::p_load(conflicted, tidyverse, targets, table1, inspectdf, skimr)
+```
+
+# Summary
+
+## Background
+
+This analysis concerns the perceived quality of pixar films, it uses a variety of reviews and additionally includes data on the release year, runtime, and film classification.
+
+## Findings
+
+* Pixar films have been becoming less well received each year
+  + This is occurring despite the length of these film increasing
+  + Films rated PG have been decreasing in reception slower than those rated G
+
+## Discussion
+
+The dataset used for this analysis is small and of minimal detail. It lacks information such as the genre or budget of the film. These variables are clearly of interest, and their inclusion would allow for a much more nuanced analysis.
+
+{{< pagebreak >}}
+
+# Analysis
+
+## Data Preparaton
+
+```{r include=FALSE}
+pixar_films <- readr::read_csv(
+  'https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2025/2025-03-11/pixar_films.csv'
+)
+public_response <- readr::read_csv(
+  'https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2025/2025-03-11/public_response.csv'
+)
+```
+
+The data used here is available online from [here](https://github.com/rfordatascience/tidytuesday/tree/main/data/2025/2025-03-11) and can be loaded easily as two dataframes. The dataframes are combined before removing any data where the either the film name or the rotten tomatoes score (a widely applied film review) is missing, and ensuring all variables are the correct type.
+
+```{r output=F}
+# Join
+pixar <- pixar_films |> left_join(public_response, by = "film")
+setdiff(pixar$film, public_response$film)
+
+# Remove Critical Missing Values
+pixar <- pixar |>
+  filter(!is.na(film)) |>
+  filter(!is.na(rotten_tomatoes))
+
+# Ensure Correct Type
+pixar <- pixar |>
+  mutate(
+    across(
+      c(cinema_score, film_rating),
+      factor
+    )
+  ) |>
+  mutate(
+    release_date = ymd(release_date),
+    year = year(release_date)
+  ) |>
+  relocate(year, .after = release_date)
+
+```
+
+## EDA
+
+To gain an understanding of the data, EDA is performed, beginning with summarising the data as per @tbl-t1 and @fig-summary
+
+```{r echo=F, tab.cap="Summary of public perception of films accross ratings"}
+#| label: tbl-t1
+table1(
+  ~ rotten_tomatoes + metacritic + cinema_score + critics_choice | film_rating,
+  pixar, caption = "Summary of public perception of films accross ratings"
+)
+```
+
+```{r echo=F}
+#| layout-nrow: 2
+#| label: fig-summary
+#| fig-cap: "Summary of variables"
+#| fig-subcap:
+#|    - "Summary of categorical variables"
+#|    - "Summary of numeric variable" 
+inspect_cat(pixar) |> show_plot()
+inspect_num(pixar) |> show_plot()
+```
+
+Interestingly, the EDA suggests (in @fig-corr) that films have been increasing in length while simultaneously becoming less well received. Also note the extreme correlation  between the different rating methods (which justifies using only one of the reviews as a response variable). Additionally, note that as per @fig-missing both critics choice and cinema score have some data missing, so would behave poorly as response variables.
+
+```{r include=F}
+get_categorical_correlation <- function(df) {
+  n <- ncol(df)
+  M <- matrix(0, ncol = n, nrow = n)
+  for (i in 1:n) {
+    for (j in 1:n) {
+      M[i, j] <- tryCatch(
+        rstatix::cramer_v(df[[i]], df[[j]]),
+        error = function(e) {
+          var1 <- colnames(df[i])
+          var2 <- colnames(df[j])
+          cat(str_glue("Problems with {var1} and {var2}"))
+          return(NA)
+        }
+      )
+    }
+  }
+  # Add names
+  labels <- colnames(df)
+  labels <- str_sub(labels, 1, 20)
+  rownames(M) <- labels
+  colnames(M) <- labels
+  return(M)
+}
+```
+
+
+```{r, echo=F}
+#| fig-cap: "Correlation between variables"
+#| fig-subcap: 
+#|  - "Numeric variables"
+#|  - "Categorical variables"
+#| label: fig-corr
+#| layout-ncol: 2
+#| warning: false
+pixar |>
+  select(where(is.numeric)) |>
+  cor(use = "pairwise.complete.obs") |>
+  corrplot::corrplot(
+    method = "square",
+    tl.col = "black"
+  )
+pixar |>
+  select(where(is.factor)) |>
+  get_categorical_correlation() |>
+  corrplot::corrplot(
+    na.label = "x",
+    tl.col = "black",
+    col.lim = c(0, 1),
+    method = "square"
+  )
+```
+
+```{r echo=F}
+#| label: fig-missing
+#| fig-cap: "Missing Values in data"
+inspect_na(pixar) |> show_plot()
+```
+
+## Modeling
+
+Due to the high correlation between response variables (@fig-corr), it will be convenient to use the most complete of these as the response variable. As per @fig-bivar, there seems to be a decreasing pattern, with slightly different behaviors depending on a films rating
+
+```{r echo = F}
+#| label: fig-bivar
+#| fig-cap: "Rating and Rotten Tomatoes score "
+pixar |>
+  ggplot(
+    aes(year, rotten_tomatoes, fill = film_rating)
+  ) +
+  geom_point(pch = 21, size = 3) +
+  scale_fill_viridis_d()+
+  labs(x="Release Year", y = "Rotten Tomatoes Score", fill= "Film Rating")
+
+```
+
+A simple choice of model is the classic linear regression. Due to the different behaviours displayed in @fig-bivar, an initial model could be something like:
+
+```{r}
+m1 <- lm(rotten_tomatoes ~ year * film_rating, data = pixar)
+summary(m1)
+```
+
+However we see that almost none of these terms are significant, and @fig-m1assume demonstrates that the assumptions required for linear regression are simply not met.
+
+```{r echo=F}
+#| label: fig-m1assume
+#| fig-cap: "Assumption checking for the linear regression model"
+gglm::gglm(m1)
+```
+
+Since the Rotten Tomatoes score is merely an integer in $1 - 100$, we can instead count the number of points lost:
+
+```{r}
+pixar$points_lost = 100 - pixar$rotten_tomatoes
+```
+
+This justifies the use of poisson regression, which makes more sense given the skewness visible in @fig-bivar.
+
+```{r}
+m2 = glm(points_lost ~ year * film_rating, data = pixar, family = poisson)
+summary(m2)
+```
+
+This model has no insignificant terms, and arguably does a better job in meeting the assumptions required (as per @fig-m2assume).
+
+```{r echo=F}
+#| label: fig-m2assume
+#| fig-cap: "Assumption checking for the poisson regression model"
+gglm::gglm(m2)
+```
